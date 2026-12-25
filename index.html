@@ -68,7 +68,10 @@ section{padding:var(--v) var(--l)}
 <script>
 const V={},$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const ip=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const v=e.target,u=v.dataset.p;v.poster=typeof I!=='undefined'&&I[u]||u;ip.unobserve(v)}}),{rootMargin:'700px'});$$('video').forEach(v=>ip.observe(v));
-const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){if(!v.src)v.src=V[v.dataset.v]||'a/'+v.dataset.v+'.mp4';if(!calmo)v.play().catch(()=>{})}else v.pause()}),{rootMargin:'120px'});$$('video').forEach(v=>io.observe(v));
+const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){if(!v.src)v.src=V[v.dataset.v]||'a/'+v.dataset.v+'.mp4';v.vis=1;toca(v)}else{v.vis=0;v.pause()}}),{rootMargin:'120px',threshold:[0,.3,.6]});$$('video').forEach(v=>{v.muted=true;v.addEventListener('canplay',()=>toca(v));io.observe(v)});
+/* iPhone: se recusar tocar na primeira vez, tenta de novo ao voltar para a aba e no primeiro toque */
+function toca(v,f){if(v.vis&&v.paused&&!document.hidden&&(f||!calmo))v.play().catch(()=>{})}
+const todos=()=>$$('video').forEach(v=>toca(v));['touchend','click','pageshow','focus'].forEach(e=>addEventListener(e,todos,{passive:true}));document.addEventListener('visibilitychange',todos);$$('.his video').forEach(v=>v.onclick=()=>toca(v,1));
 // materiais
 const H=c=>`https://go.hotmart.com/${c}?dp=1`,L=[
 ['Coordenação do Zero','Sem precisar de bateria','e1','Coordenação','https://coordenacao.willerferreira.com.br'],['Estudo Diário','92 exercícios','e6','Coordenação',H('Y93644357Y')],['Método para Bateria Vol. 1','Coordenação motora','e2','Coordenação',H('R87605499C')],
