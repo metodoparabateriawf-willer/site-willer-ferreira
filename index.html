@@ -90,16 +90,19 @@ const r=g[2]?2:g[1]?1:0;s+=`<path d="M${x+12} ${YN[r]-(r?3:10)}V18" stroke="${K}
 const par=i%2?i-1:i+1;if(!tem(par))s+=`<path d="M${x+12} 17c2 14 17 16 12 36c1-13-6-17-12-20z"/>`;else if(i%2===0)s+=`<path d="M${x+10.6} 20H${X(i+1)+13.4}" stroke="${K}" stroke-width="10"/>`});
 s+=G.map((g,i)=>[[34,64],[98,52],[150,60]].map(([y,h],r)=>`<rect class="cel" data-i="${i}" data-r="${r}" tabindex="0" role="button" aria-pressed="${!!g[r]}" aria-label="${NM[r]}, posição ${i+1}" x="${X(i)-27}" y="${y}" width="55" height="${h}" rx="10"/>`).join('')).join('');sv.innerHTML=s}
 desenha();
-let A,S,on=0,tmr,pos=0,prox=0;const liga=()=>{if(!A){A=new AudioContext();S=A.createDynamicsCompressor();S.connect(A.destination)}A.resume()};
+let A,S,on=0,tmr,pos=0,prox=0;let sil;const sessao=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};
+/* iPhone: um audio mudo em volta faz o som sair mesmo com a chave no silencioso */
+function silencio(){const n=8000,c=String.fromCharCode,u=v=>c(v&255,v>>8&255,v>>16&255,v>>24&255),a=new Audio('data:audio/wav;base64,'+btoa('RIFF'+u(36+n)+'WAVEfmt '+u(16)+c(1,0,1,0)+u(8000)+u(8000)+c(1,0,8,0)+'data'+u(n)+c(128).repeat(n)));a.loop=true;a.setAttribute('playsinline','');return a}
+const liga=()=>{sessao('playback');if(!A){A=new(window.AudioContext||window.webkitAudioContext)();S=A.createDynamicsCompressor();S.connect(A.destination)}sil=sil||silencio();sil.play().catch(()=>{});A.resume()},solta=()=>{if(sil)sil.pause();sessao('auto')};
 function ru(t,d,f,g){const n=A.createBufferSource(),b=A.createBuffer(1,A.sampleRate*d,A.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**3;n.buffer=b;const h=A.createBiquadFilter();h.type='highpass';h.frequency.value=f;const v=A.createGain();v.gain.value=g;n.connect(h).connect(v).connect(S);n.start(t)}
 function to(t,a,b,d,g){const o=A.createOscillator(),v=A.createGain();o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d*.6);v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(S);o.start(t);o.stop(t+d)}
 const bate=(r,t)=>r===0?ru(t,.06,7500,.32):r===1?(ru(t,.17,1400,.6),to(t,210,150,.12,.4)):to(t,130,45,.28,.95);
-function muda(c){const i=+c.dataset.i,r=+c.dataset.r;G[i][r]^=1;liga();if(G[i][r]&&!on)bate(r,A.currentTime);desenha();sv.querySelector(`.cel[data-i="${i}"][data-r="${r}"]`).focus({preventScroll:true})}
+function muda(c){const i=+c.dataset.i,r=+c.dataset.r;G[i][r]^=1;liga();if(!on){if(G[i][r])bate(r,A.currentTime+.03);clearTimeout(muda.t);muda.t=setTimeout(()=>on||solta(),1200)}desenha();sv.querySelector(`.cel[data-i="${i}"][data-r="${r}"]`).focus({preventScroll:true})}
 sv.onclick=e=>e.target.dataset.i&&muda(e.target);sv.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.i){e.preventDefault();muda(e.target)}};
 const vel=$('.ctl input'),pl=$('.play');vel.oninput=()=>$('.ctl output').textContent=vel.value;
 function acende(i){agora=i;[...sv.querySelectorAll('.vez')].forEach((v,j)=>v.classList.toggle('on',j===i))}
 function passo(){while(prox<A.currentTime+.12){const i=pos%8,t=prox;G[i].forEach((x,r)=>x&&bate(r,t));setTimeout(()=>on&&acende(i),Math.max(0,(t-A.currentTime)*1000));prox+=30/vel.value;pos++}}
-function para(){on=0;clearInterval(tmr);acende(-1);pl.querySelector('span').textContent='Ouvir';pl.querySelector('path').setAttribute('d','M3 1l11 7-11 7z')}
+function para(){on=0;clearInterval(tmr);solta();acende(-1);pl.querySelector('span').textContent='Ouvir';pl.querySelector('path').setAttribute('d','M3 1l11 7-11 7z')}
 pl.onclick=()=>{if(on)return para();liga();on=1;pos=0;prox=A.currentTime+.08;tmr=setInterval(passo,25);pl.querySelector('span').textContent='Parar';pl.querySelector('path').setAttribute('d','M2 2h12v12H2z')};
 $('.limpa').onclick=()=>{G=G.map(()=>[0,0,0]);desenha()};new IntersectionObserver(e=>{if(!e[0].isIntersecting&&on)para()}).observe($('.gr'));document.addEventListener('visibilitychange',()=>document.hidden&&on&&para());
 
